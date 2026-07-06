@@ -35,8 +35,9 @@ contract DeployAndWire is Script {
         ResourceNFT resources = new ResourceNFT(deployer, "https://meta.playchain.gg/resource/{id}.json");
         SessionOracle oracle = new SessionOracle(deployer, registry, resources);
 
-        // --- moneda y mercado ---
+        // --- moneda, puente y mercado ---
         WrappedE4C wE4C = new WrappedE4C(deployer);
+        E4CBridge bridge = new E4CBridge(deployer, wE4C);
         Marketplace market = new Marketplace(deployer, resources, registry, deployer);
 
         // --- cableado de permisos ---
@@ -44,6 +45,8 @@ contract DeployAndWire is Script {
         resources.grantRole(resources.MINTER_ROLE(), address(oracle));
         // El relayer de la federación puede enviar sesiones
         oracle.grantRole(oracle.RELAYER_ROLE(), relayer);
+        // El bridge necesita mint/burn sobre wE4C (depósitos y retiros)
+        wE4C.grantRole(wE4C.FEDERATION_ROLE(), address(bridge));
         // El mercado acepta wE4C desde el día 1 (USDC se añade en mainnet)
         market.setAcceptedToken(address(wE4C), true);
 
@@ -65,6 +68,7 @@ contract DeployAndWire is Script {
         vm.serializeAddress(obj, "resourceNFT", address(resources));
         vm.serializeAddress(obj, "sessionOracle", address(oracle));
         vm.serializeAddress(obj, "wE4C", address(wE4C));
+        vm.serializeAddress(obj, "e4cBridge", address(bridge));
         vm.serializeAddress(obj, "marketplace", address(market));
         vm.serializeAddress(obj, "gameSigner", gameSigner);
         string memory out = vm.serializeBytes32(obj, "gameId", HELIO_GAME_ID);
