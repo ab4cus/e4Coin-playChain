@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+pragma solidity 0.8.28;
+
+import {Script, console} from "forge-std/Script.sol";
+import {GameRegistry} from "../src/game/GameRegistry.sol";
+import {ResourceNFT} from "../src/resources/ResourceNFT.sol";
+import {SessionOracle} from "../src/oracle/SessionOracle.sol";
+import {WrappedE4C, E4CBridge} from "../src/bridge/E4CBridge.sol";
+import {Marketplace} from "../src/market/Marketplace.sol";
+import {IdentityRegistry} from "../src/identity/IdentityRegistry.sol";
+
+/// @notice Despliega y cablea todo el stack L2 en una cadena EVM (anvil/testnet).
+///         Registra HelioMultiverso como juego Tier 0 y deja el Oracle listo para
+///         acuñar recursos. Imprime las direcciones en JSON para los sidecars.
+///
+/// Variables de entorno:
+///   DEPLOYER_PK      clave del deployer/federación (anvil account 0 por defecto)
+///   GAME_SIGNER      dirección que firma las sesiones del game server (Tier 0)
+///   ORACLE_RELAYER   dirección del relayer que envía sesiones (paga gas)
+contract DeployAndWire is Script {
+    // gameId de HelioMultiverso (el juego insignia)
+    bytes32 constant HELIO_GAME_ID = keccak256("heliomultiverso");
+
+    function run() external {
+        uint256 pk = vm.envOr("DEPLOYER_PK", uint256(0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80));
+        address deployer = vm.addr(pk);
+        address gameSigner = vm.envOr("GAME_SIGNER", deployer);
+        address relayer = vm.envOr("ORACLE_RELAYER", deployer);
+
+        vm.startBroadcast(pk);
+
+        // --- núcleo ---
+        IdentityRegistry identity = new IdentityRegistry(deployer);
+        GameRegistry registry = new GameRegistry(deployer);
+        ResourceNFT resources = new ResourceNFT(deployer, "https://meta.playchain.gg/resource/{id}.json");
+        SessionOracle oracle = new SessionOracle(deployer, registry, resources);
+
+        // --- moneda y mercado ---
+        WrappedE4C wE4C = new WrappedE4C(deployer);
+        Marketplace market = new Marketplace(deployer, resources, registry, deployer);
+
+        // --- cableado de permisos ---
+        // El Oracle es el ÚNICO que puede acuñar recursos
+        resources.grantRole(resources.MINTER_ROLE(), address(oracle));
+        // El relayer de la federación puede enviar sesiones
+        oracle.grantRole(oracle.RELAYER_ROLE(), relayer);
+        // El mercado acepta wE4C desde el día 1 (USDC se añade en mainnet)
+        market.setAcceptedToken(address(wE4C), true);
+
+        // --- registrar HelioMultiverso como juego Tier 0 (server-authoritative) ---
+        registry.registerGame(
+            HELIO_GAME_ID,
+            deployer,                                   // dev wallet
+            GameRegistry.Tier.Tier0_ServerAuthoritative,
+            gameSigner,                                 // clave que firma las sesiones
+            "ipfs://heliomultiverso-meta"
+        );
+
+        vm.stopBroadcast();
+
+        // --- deploy.json para los sidecars (qd-oracle), escrito directamente ---
+        string memory obj = "deploy";
+        vm.serializeAddress(obj, "identityRegistry", address(identity));
+        vm.serializeAddress(obj, "gameRegistry", address(registry));
+        vm.serializeAddress(obj, "resourceNFT", address(resources));
+        vm.serializeAddress(obj, "sessionOracle", address(oracle));
+        vm.serializeAddress(obj, "wE4C", address(wE4C));
+        vm.serializeAddress(obj, "marketplace", address(market));
+        vm.serializeAddress(obj, "gameSigner", gameSigner);
+        string memory out = vm.serializeBytes32(obj, "gameId", HELIO_GAME_ID);
+        vm.writeJson(out, "./deploy.json");
+        console.log("deploy.json escrito");
+    }
+}
