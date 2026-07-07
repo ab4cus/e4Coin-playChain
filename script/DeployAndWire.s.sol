@@ -8,6 +8,9 @@ import {SessionOracle} from "../src/oracle/SessionOracle.sol";
 import {WrappedE4C, E4CBridge} from "../src/bridge/E4CBridge.sol";
 import {Marketplace} from "../src/market/Marketplace.sol";
 import {IdentityRegistry} from "../src/identity/IdentityRegistry.sol";
+import {E4CVotes} from "../src/governance/E4CVotes.sol";
+import {PlayChainDAO} from "../src/governance/PlayChainDAO.sol";
+import {TimelockController} from "@openzeppelin/contracts/governance/TimelockController.sol";
 
 /// @notice Despliega y cablea todo el stack L2 en una cadena EVM (anvil/testnet).
 ///         Registra HelioMultiverso como juego Tier 0 y deja el Oracle listo para
@@ -59,6 +62,24 @@ contract DeployAndWire is Script {
             "ipfs://heliomultiverso-meta"
         );
 
+        // --- gobernanza (DAO progresiva) ---
+        E4CVotes votes = new E4CVotes(deployer);
+        // timelock: en local 1 día (mainnet: 48h). Sin proposers/executors iniciales.
+        address[] memory none = new address[](0);
+        TimelockController timelock = new TimelockController(1 days, none, none, deployer);
+        // Governor: delay 1 bloque, period 50 bloques (local), threshold 0, quórum 10%
+        PlayChainDAO dao = new PlayChainDAO(votes, timelock, 1, 50, 0, 10);
+        // el Governor propone; cualquiera ejecuta lo ya encolado
+        timelock.grantRole(timelock.PROPOSER_ROLE(), address(dao));
+        timelock.grantRole(timelock.EXECUTOR_ROLE(), address(0));
+
+        // --- descentralización progresiva: el TIMELOCK (la DAO) gobierna el protocolo ---
+        // Se le concede FEDERATION_ROLE en los contratos clave. La federación conserva
+        // el suyo durante la Fase 0/1 (co-gobierno); en Fase 3 renuncia y la DAO manda sola.
+        registry.grantRole(registry.FEDERATION_ROLE(), address(timelock));
+        market.grantRole(market.FEDERATION_ROLE(), address(timelock));
+        identity.grantRole(identity.FEDERATION_ROLE(), address(timelock));
+
         vm.stopBroadcast();
 
         // --- deploy.json para los sidecars (qd-oracle), escrito directamente ---
@@ -70,6 +91,9 @@ contract DeployAndWire is Script {
         vm.serializeAddress(obj, "wE4C", address(wE4C));
         vm.serializeAddress(obj, "e4cBridge", address(bridge));
         vm.serializeAddress(obj, "marketplace", address(market));
+        vm.serializeAddress(obj, "votesToken", address(votes));
+        vm.serializeAddress(obj, "timelock", address(timelock));
+        vm.serializeAddress(obj, "playChainDAO", address(dao));
         vm.serializeAddress(obj, "gameSigner", gameSigner);
         string memory out = vm.serializeBytes32(obj, "gameId", HELIO_GAME_ID);
         vm.writeJson(out, "./deploy.json");
