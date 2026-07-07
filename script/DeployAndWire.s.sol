@@ -7,6 +7,9 @@ import {ResourceNFT} from "../src/resources/ResourceNFT.sol";
 import {SessionOracle} from "../src/oracle/SessionOracle.sol";
 import {WrappedE4C, E4CBridge} from "../src/bridge/E4CBridge.sol";
 import {Marketplace} from "../src/market/Marketplace.sol";
+import {E4CSwap} from "../src/market/E4CSwap.sol";
+import {MockUSDC} from "../src/mocks/MockUSDC.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IdentityRegistry} from "../src/identity/IdentityRegistry.sol";
 import {E4CVotes} from "../src/governance/E4CVotes.sol";
 import {PlayChainDAO} from "../src/governance/PlayChainDAO.sol";
@@ -53,6 +56,25 @@ contract DeployAndWire is Script {
         // El mercado acepta wE4C desde el día 1 (USDC se añade en mainnet)
         market.setAcceptedToken(address(wE4C), true);
 
+        // --- USDC + swap wE4C↔USDC (PLAN-WEBS §4.1) ---
+        // En mainnet USDC es el token bridged canónico (USDC_ADDRESS por entorno);
+        // en devnet/anvil se despliega el mock.
+        address usdcAddr = vm.envOr("USDC_ADDRESS", address(0));
+        if (usdcAddr == address(0)) {
+            usdcAddr = address(new MockUSDC(deployer));
+        }
+        market.setAcceptedToken(usdcAddr, true);
+        E4CSwap swapPool = new E4CSwap(deployer, IERC20(address(wE4C)), IERC20(usdcAddr));
+        // liquidez inicial del pool (tramo operativo del premine): 100k wE4C / 85k USDC
+        wE4C.mint(deployer, 100_000e18);
+        wE4C.approve(address(swapPool), 100_000e18);
+        uint256 usdcLiquidity = 85_000e6;
+        if (MockUSDC(usdcAddr).hasRole(MockUSDC(usdcAddr).FEDERATION_ROLE(), deployer)) {
+            MockUSDC(usdcAddr).mint(deployer, usdcLiquidity);
+            IERC20(usdcAddr).approve(address(swapPool), usdcLiquidity);
+            swapPool.addLiquidity(100_000e18, usdcLiquidity);
+        }
+
         // --- registrar HelioMultiverso como juego Tier 0 (server-authoritative) ---
         registry.registerGame(
             HELIO_GAME_ID,
@@ -79,6 +101,7 @@ contract DeployAndWire is Script {
         registry.grantRole(registry.FEDERATION_ROLE(), address(timelock));
         market.grantRole(market.FEDERATION_ROLE(), address(timelock));
         identity.grantRole(identity.FEDERATION_ROLE(), address(timelock));
+        swapPool.grantRole(swapPool.FEDERATION_ROLE(), address(timelock));
 
         vm.stopBroadcast();
 
@@ -91,6 +114,8 @@ contract DeployAndWire is Script {
         vm.serializeAddress(obj, "wE4C", address(wE4C));
         vm.serializeAddress(obj, "e4cBridge", address(bridge));
         vm.serializeAddress(obj, "marketplace", address(market));
+        vm.serializeAddress(obj, "e4cSwap", address(swapPool));
+        vm.serializeAddress(obj, "usdc", usdcAddr);
         vm.serializeAddress(obj, "votesToken", address(votes));
         vm.serializeAddress(obj, "timelock", address(timelock));
         vm.serializeAddress(obj, "playChainDAO", address(dao));
