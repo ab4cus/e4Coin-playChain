@@ -1,7 +1,7 @@
 # PlayChain — Contratos L2
 
 Contratos de la capa L2 EVM del ecosistema PlayChain/e4Coin (Fase 2 del
-[PLAN-UNIFICADO](../PLAN-UNIFICADO.md)). Stack: **Solidity 0.8.28 + Foundry + OpenZeppelin v5**.
+[PLAN-UNIFICADO](../docs/PLAN-UNIFICADO.md)). Stack: **Solidity 0.8.28 + Foundry + OpenZeppelin v5**.
 
 Destino de despliegue: **Arbitrum Orbit (AnyTrust)**, gas token wE4C, comité DA operado por
 la federación. Ver PLAN-UNIFICADO §2.
@@ -18,16 +18,18 @@ la federación. Ver PLAN-UNIFICADO §2.
 | `bridge/E4CBridge` (+ `WrappedE4C`) | Puente federado L1↔L2 (lock E4C → mint wE4C). Único componente "from scratch" |
 | `market/Marketplace` | Mercado único **multi-token** (wE4C + USDC + …); fees 2.5% DAO / 1.5% dev |
 | `airdrop/CountryAirdrop` | Airdrop por países vía Merkle proof (tramo 6% del premine) |
+| `governance/E4CVotes` + `governance/PlayChainDAO` | **Gobernanza progresiva**: ERC20Votes + Governor OZ + TimelockController; el timelock recibe `FEDERATION_ROLE` de los contratos clave |
 
-Pendiente en esta fase: `PlayChainDAO` (gobernanza progresiva) y tests de cobertura del
-resto de contratos (hay test completo de `IdentityRegistry`).
+Pendiente en esta fase: tests de cobertura del resto de contratos (completos:
+`IdentityRegistry` 4/4 y `Governance` 6/6 — ciclo propose→vote→queue→execute verificado),
+staking gE4C real y el despliegue en la chain Orbit.
 
 ## Uso
 
 ```bash
 export PATH="$HOME/.foundry/bin:$PATH"
 forge build          # compilar
-forge test           # tests (IdentityRegistry: 4/4 verde)
+forge test           # tests (IdentityRegistry 4/4 · Governance 6/6, en verde)
 forge fmt            # formato
 ```
 
@@ -41,3 +43,7 @@ forge fmt            # formato
 - **Federación → DAO**: `FEDERATION_ROLE` es el punto de migración; cuando la DAO
   madure (Fase 2 de gobernanza), el admin pasa a un contrato de votación + timelock sin
   tocar la lógica de negocio.
+
+## Licencia
+
+GNU General Public License v2.0 or later (GPL-2.0-or-later) — ver [LICENSE](LICENSE). Los contratos usan OpenZeppelin (MIT).
