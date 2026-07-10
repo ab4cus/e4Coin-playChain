@@ -4,10 +4,10 @@ pragma solidity 0.8.28;
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 
 /// @title FederationControlled
-/// @notice Base de control de acceso para el arranque federado de PlayChain.
+/// @notice Base de control de acceso para el arranque federado de Play4Chain.
 ///         La federación (los 25-30 masternodes operados por el proyecto) posee el
 ///         rol FEDERATION_ROLE. En fases posteriores el admin migra a la DAO
-///         (PlayChainDAO) y, más adelante, a un timelock — sin cambiar los contratos
+///         (Play4ChainDAO) y, más adelante, a un timelock — sin cambiar los contratos
 ///         que heredan de aquí. Ver PLAN-UNIFICADO.md (DAO progresiva Fase 0→3).
 abstract contract FederationControlled is AccessControl {
     bytes32 public constant FEDERATION_ROLE = keccak256("FEDERATION_ROLE");

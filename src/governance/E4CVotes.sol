@@ -7,7 +7,7 @@ import {ERC20Votes} from "@openzeppelin/contracts/token/ERC20/extensions/ERC20Vo
 import {Nonces} from "@openzeppelin/contracts/utils/Nonces.sol";
 import {FederationControlled} from "../access/FederationControlled.sol";
 
-/// @title E4CVotes — token de gobernanza de PlayChain (poder de voto).
+/// @title E4CVotes — token de gobernanza de Play4Chain (poder de voto).
 /// @notice El poder de voto de la DAO. En la visión es "E4C stakeado": en producción
 ///         se acuña al hacer stake de wE4C/E4C; aquí la federación puede acuñarlo para
 ///         el arranque (Fase 0). ERC20Votes con checkpoints para el Governor.

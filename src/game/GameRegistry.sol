@@ -4,7 +4,7 @@ pragma solidity 0.8.28;
 import {FederationControlled} from "../access/FederationControlled.sol";
 
 /// @title GameRegistry
-/// @notice Registro de juegos del ecosistema PlayChain. Cada juego aprobado por la DAO
+/// @notice Registro de juegos del ecosistema Play4Chain. Cada juego aprobado por la DAO
 ///         obtiene una entrada con su dev, tier, recursos permitidos y clave de firma.
 ///         Los servidores autoritativos (Tier 0, p.ej. HelioMultiverso/ioquake3) también
 ///         registran aquí su clave de servidor para firmar sesiones al Oracle.

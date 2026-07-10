@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/Test.sol";
 import {E4CVotes} from "../src/governance/E4CVotes.sol";
-import {PlayChainDAO} from "../src/governance/PlayChainDAO.sol";
+import {Play4ChainDAO} from "../src/governance/Play4ChainDAO.sol";
 import {TimelockController} from "@openzeppelin/contracts/governance/TimelockController.sol";
 import {IGovernor} from "@openzeppelin/contracts/governance/IGovernor.sol";
 import {GameRegistry} from "../src/game/GameRegistry.sol";
@@ -15,7 +15,7 @@ import {GameRegistry} from "../src/game/GameRegistry.sol";
 contract GovernanceTest is Test {
     E4CVotes votes;
     TimelockController timelock;
-    PlayChainDAO dao;
+    Play4ChainDAO dao;
     GameRegistry registry;
 
     address federation = address(0xF00);
@@ -31,7 +31,7 @@ contract GovernanceTest is Test {
         timelock = new TimelockController(2 days, empty, empty, address(this));
 
         // governor: delay 1 bloque, period 50 bloques, threshold 0, quórum 10%
-        dao = new PlayChainDAO(votes, timelock, 1, 50, 0, 10);
+        dao = new Play4ChainDAO(votes, timelock, 1, 50, 0, 10);
 
         // roles del timelock: el Governor puede proponer; cualquiera ejecuta
         timelock.grantRole(timelock.PROPOSER_ROLE(), address(dao));

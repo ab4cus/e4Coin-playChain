@@ -12,7 +12,7 @@ import {MockUSDC} from "../src/mocks/MockUSDC.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {IdentityRegistry} from "../src/identity/IdentityRegistry.sol";
 import {E4CVotes} from "../src/governance/E4CVotes.sol";
-import {PlayChainDAO} from "../src/governance/PlayChainDAO.sol";
+import {Play4ChainDAO} from "../src/governance/Play4ChainDAO.sol";
 import {TimelockController} from "@openzeppelin/contracts/governance/TimelockController.sol";
 
 /// @notice Despliega y cablea todo el stack L2 en una cadena EVM (anvil/testnet).
@@ -38,7 +38,7 @@ contract DeployAndWire is Script {
         // --- núcleo ---
         IdentityRegistry identity = new IdentityRegistry(deployer);
         GameRegistry registry = new GameRegistry(deployer);
-        ResourceNFT resources = new ResourceNFT(deployer, "https://meta.playchain.gg/resource/{id}.json");
+        ResourceNFT resources = new ResourceNFT(deployer, "https://meta.play4chain.gg/resource/{id}.json");
         SessionOracle oracle = new SessionOracle(deployer, registry, resources);
 
         // --- moneda, puente y mercado ---
@@ -90,7 +90,7 @@ contract DeployAndWire is Script {
         address[] memory none = new address[](0);
         TimelockController timelock = new TimelockController(1 days, none, none, deployer);
         // Governor: delay 1 bloque, period 50 bloques (local), threshold 0, quórum 10%
-        PlayChainDAO dao = new PlayChainDAO(votes, timelock, 1, 50, 0, 10);
+        Play4ChainDAO dao = new Play4ChainDAO(votes, timelock, 1, 50, 0, 10);
         // el Governor propone; cualquiera ejecuta lo ya encolado
         timelock.grantRole(timelock.PROPOSER_ROLE(), address(dao));
         timelock.grantRole(timelock.EXECUTOR_ROLE(), address(0));
@@ -118,7 +118,7 @@ contract DeployAndWire is Script {
         vm.serializeAddress(obj, "usdc", usdcAddr);
         vm.serializeAddress(obj, "votesToken", address(votes));
         vm.serializeAddress(obj, "timelock", address(timelock));
-        vm.serializeAddress(obj, "playChainDAO", address(dao));
+        vm.serializeAddress(obj, "play4ChainDAO", address(dao));
         vm.serializeAddress(obj, "gameSigner", gameSigner);
         string memory out = vm.serializeBytes32(obj, "gameId", HELIO_GAME_ID);
         vm.writeJson(out, "./deploy.json");
