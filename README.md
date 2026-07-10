@@ -1,4 +1,4 @@
-# Play4Chain — Contratos L2
+# e4Coin-play4Chain — contratos L2 de Play4Chain
 
 Contratos de la capa L2 EVM del ecosistema Play4Chain/e4Coin (Fase 2 del
 [PLAN-UNIFICADO](../docs/PLAN-UNIFICADO.md)). Stack: **Solidity 0.8.28 + Foundry + OpenZeppelin v5**.
